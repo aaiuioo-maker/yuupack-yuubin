@@ -269,15 +269,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, 
 }
 /* キャラクターの下の「Claude Code」「GitHub」の文字を太く */
 .cc-label, .gh-label, .op-c > span { font-weight: 700 !important; }
-/* 夜にキャラクターを起こすボタン（自己紹介の画面・小さな起こす画面） */
-#ccIntro .ccx-wake { background: #d97757; color: #fff; border: none; }
-#ccIntro .ccx-wake[hidden], #ccWakePop[hidden] { display: none !important; }
-#ccWakePop { position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 20px; }
-#ccWakePop .ccw-box { background: #0b1120; border: 3px double #f8f8f8; border-radius: 6px; padding: 16px; max-width: 300px; color: #f8f8f8; font: 700 14px/1.7 -apple-system, 'Hiragino Sans', sans-serif; text-align: center; }
-#ccWakePop .ccw-btns { display: flex; gap: 8px; margin-top: 12px; }
-#ccWakePop button { flex: 1; padding: 10px; border-radius: 10px; border: none; font: inherit; cursor: pointer; }
-#ccWakePop .ccw-wake { background: #d97757; color: #fff; }
-#ccWakePop .ccw-close { background: #f8f8f8; color: #0b1120; }
 </style>
 </head>
 <body>
@@ -353,7 +344,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, 
     <div class="ccx-msg"></div>
     <div class="ccx-actions">
       <a class="ccx-btn ccx-link" href="#" target="_blank" rel="noopener">公式ページを見る</a>
-      <button type="button" class="ccx-btn ccx-wake" hidden>おこす</button>
       <button type="button" class="ccx-btn ccx-close">とじる</button>
     </div>
   </div>
@@ -2253,18 +2243,8 @@ window.CC_EXTRA = [...BLOCKS, ...MOBS, ...MC2, ...MC3, ...MC4, ...MC5];
     for (const [f, len] of SEQ) { if (t < len) return f; t -= len; }
     return SEQ[0][0];
   }
-  // 夜の0時〜朝7時は「おやすみ」：目をとじて、すうすう息をして、Zが浮かぶ（0.48秒ごとに8コマ）
-  const SLEEP0 = svgOf.length, rect = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
-  const zee = (x, y) => rect(x, y, 3, 1, '#8fa3d6') + rect(x + 1, y + 1, 1, 1, '#8fa3d6') + rect(x, y + 2, 3, 1, '#8fa3d6');
-  for (let i = 0; i < 8; i++) {
-    const s = i % 2, k = i % 4, o = COLOR.O;
-    // 寝ているときは右に5マスずらして、体を下の「Claude Code」の文字の真ん中にそろえる（絵の幅34マスの真ん中＝17）
-    svgOf.push('<g transform="translate(5,0)">' + rect(4, s, 16, 12 - s, o) + rect(0, s + 4, 4, 4, o) + rect(20, s + 4, 4, 4, o) +
-      [4, 8, 14, 18].map(x => rect(x, 12, 2, 4, o)).join('') +
-      rect(6, s * 2 + 3, 2, 1, COLOR.K) + rect(16, s * 2 + 3, 2, 1, COLOR.K) +
-      zee(22, -1 - k) + (k >= 2 ? zee(26, -6 - (k - 2)) : '') + '</g>');
-  }
-  // 朝7時〜夜0時は、最初にパソコンを1回打ったあとは、マイクラふうの 01〜120 の動きからずっとランダムに出す。動き（見本ページの番号）からランダムに1つを1回だけ入れる
+  const rect = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
+  // 最初にパソコンを1回打ったあとは、マイクラふうの 01〜120 の動きからずっとランダムに出す。動き（見本ページの番号）からランダムに1つを1回だけ入れる
   const TYPE_MS = total * 1000 / 30, EVERY = 1;
   let mv = null, typeOff = 0, nextAt = TYPE_MS * EVERY, done = 0, last = -1;
   const RUN = Infinity;   // 最初にパソコンを1回打ったあとは、ずっとランダムな動きを続ける
@@ -2301,12 +2281,10 @@ window.CC_EXTRA = [...BLOCKS, ...MOBS, ...MC2, ...MC3, ...MC4, ...MC5];
   }
   function draw(now) {
     const base = Math.floor(now / (1000 / 30));
-    const hour = new Date().getHours();
-    const extra = (hour >= 7 || window.CC_AWAKE) && window.CC_EXTRA ? extraFrame(now) : null;   // ときどき入る動き
-    const night = new Date().getHours() < 7 && !window.CC_AWAKE;
+    const extra = window.CC_EXTRA ? extraFrame(now) : null;   // ときどき入る動き
     svgs.filter(s => s.isConnected).forEach(s => {
       if (extra) { if (shown.get(s) !== extra) { s.innerHTML = extra; shown.set(s, extra); } return; }
-      const id = night ? SLEEP0 + Math.floor(now / 480) % 8 : frameAt(base - typeOff + (+s.dataset.skip || 0));
+      const id = frameAt(base - typeOff + (+s.dataset.skip || 0));
       if (shown.get(s) !== id) { s.innerHTML = svgOf[id]; shown.set(s, id); }
     });
     requestAnimationFrame(draw);
@@ -2404,37 +2382,6 @@ document.body.addEventListener('touchstart',()=>getAC(),{once:true});
 })();
 </script>
 
-<script>
-// =============================================================
-// 夜（0時〜朝7時）にオレンジのキャラクターをタップすると、自己紹介の画面に「おこす」ボタンが出る。
-//   押すと、アプリを閉じるまで起きて、ランダムな動きをする（閉じて開き直すと、また寝る）
-// =============================================================
-(function ccWake() {
-  window.CC_AWAKE = false;
-  const sleeping = () => new Date().getHours() < 7 && !window.CC_AWAKE;
-  const intro = document.getElementById('ccIntro');
-  if (intro) {
-    const box = intro.querySelector('.ccx-box'), btn = intro.querySelector('.ccx-wake');
-    if (!box || !btn) return;
-    const sync = () => { btn.hidden = !(intro.classList.contains('show') && box.dataset.who === 'cc' && sleeping()); };
-    new MutationObserver(sync).observe(intro, { attributes: true, subtree: true, attributeFilter: ['class', 'data-who'] });
-    btn.addEventListener('click', () => { window.CC_AWAKE = true; btn.hidden = true; intro.querySelector('.ccx-close').click(); });
-    return;
-  }
-  // 自己紹介の画面がないアプリ：寝ているときにタップすると、小さな「おこす」画面を出す
-  const a = document.querySelector('.cc-mascot');
-  if (!a) return;
-  const pop = document.createElement('div');
-  pop.id = 'ccWakePop'; pop.hidden = true;
-  pop.innerHTML = '<div class="ccw-box"><p>オレンジのキャラクターは、いま ねています… zzz</p>' +
-    '<div class="ccw-btns"><button type="button" class="ccw-wake">おこす</button><button type="button" class="ccw-close">とじる</button></div></div>';
-  document.body.appendChild(pop);
-  a.addEventListener('click', e => { if (!sleeping()) return; e.preventDefault(); pop.hidden = false; });
-  pop.querySelector('.ccw-wake').addEventListener('click', () => { window.CC_AWAKE = true; pop.hidden = true; });
-  pop.querySelector('.ccw-close').addEventListener('click', () => { pop.hidden = true; });
-  pop.addEventListener('click', e => { if (e.target === pop) pop.hidden = true; });
-})();
-</script>
 <!-- 更新した日時（GitHub に反映した日時が自動で出る）。オープニングの「タップして…」の下にだけ小さく出す。オープニングがなければ出さない -->
 <script>(function(){var d=new Date(document.lastModified);if(isNaN(d)||Math.abs(Date.now()-d)<5000)return;function p(n){return('0'+n).slice(-2);}
 var e=document.createElement('div');e.id='appVer';e.textContent='更新 '+d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
